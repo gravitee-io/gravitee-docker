@@ -281,6 +281,45 @@ jobs:
               -f images/nginx/Dockerfile.chainguard \
               images/nginx/
 
+  build-and-push-deno-chainguard:
+    executor: docker/docker
+    parameters:
+      chainguard_org:
+        description: "Chainguard organization owning the source image"
+        type: string
+        default: "gravitee.io"
+      version:
+        description: "deno version (resolves the deno:<version><variant> base tag)"
+        type: string
+        # Tracks the upstream Deno releases: Chainguard publishes the same tag shortly after, so a bump
+        # PR must wait for cgr.dev/<org>/deno:<version> before merging, or the scheduled build fails.
+        # renovate: datasource=docker depName=denoland/deno
+        default: "2.9.7"
+      variant:
+        description: "Empty for the runtime image, -dev for the build image (shell + apk)"
+        type: enum
+        enum:
+          - ""
+          - "-dev"
+        default: ""
+    steps:
+      - checkout
+      - prepare-chainguard-context
+      - run:
+          name: Build Deno Chainguard variant << parameters.version >><< parameters.variant >>-chainguard
+          command: |
+            docker context create tls-env
+            docker buildx create tls-env --use
+            docker buildx build \
+              --push \
+              --platform=linux/arm64,linux/amd64 \
+              --build-arg CHAINGUARD_ORG=<< parameters.chainguard_org >> \
+              --build-arg DENO_VERSION=<< parameters.version >> \
+              --build-arg VARIANT=<< parameters.variant >> \
+              -t graviteeio.azurecr.io/deno:<< parameters.version >><< parameters.variant >>-chainguard \
+              -f images/deno/Dockerfile.chainguard \
+              images/deno/
+
   build-and-push-logstash:
     executor: docker/docker
     parameters:
@@ -618,6 +657,15 @@ workflows:
           version: "1.30"
           chainguard_image: "nginx-fips"
           tag_suffix: "-chainguard-fips"
+      - &build-deno-chainguard
+        build-and-push-deno-chainguard:
+          name: build deno chainguard
+          context: cicd-orchestrator
+      - &build-deno-dev-chainguard
+        build-and-push-deno-chainguard:
+          name: build deno dev chainguard
+          context: cicd-orchestrator
+          variant: "-dev"
       # Other images
       - build-and-push-git-http-server:
           name: build git-http-server
@@ -693,6 +741,8 @@ workflows:
       - *build-java-25-chainguard-fips
       - *build-nginx-130-chainguard
       - *build-nginx-130-chainguard-fips
+      - *build-deno-chainguard
+      - *build-deno-dev-chainguard
 
   # On-demand workflow to build the Logstash image used by the NextGen analytics
   # pipelines (pushed to the private Azure registry). Trigger via CircleCI API:
