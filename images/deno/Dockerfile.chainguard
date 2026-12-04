@@ -13,7 +13,7 @@
 # Chainguard (Wolfi) based Deno image. Mirrored as is in the private registry so that component
 # builds do not need Chainguard credentials. There is no FIPS variant: Chainguard has no deno-fips.
 ARG CHAINGUARD_ORG=gravitee.io
-# Always passed by the CI job, whose default Renovate keeps up to date
+# Always passed by the CI job
 ARG DENO_VERSION
 # Set VARIANT=-dev for the build image (shell + apk). The default one is the runtime image.
 ARG VARIANT=

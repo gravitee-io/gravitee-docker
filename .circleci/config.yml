@@ -289,12 +289,9 @@ jobs:
         type: string
         default: "gravitee.io"
       version:
-        description: "deno version (resolves the deno:<version><variant> base tag)"
+        description: "deno minor version (resolves the deno:<version><variant> base tag, moving with patches)"
         type: string
-        # Tracks the upstream Deno releases: Chainguard publishes the same tag shortly after, so a bump
-        # PR must wait for cgr.dev/<org>/deno:<version> before merging, or the scheduled build fails.
-        # renovate: datasource=docker depName=denoland/deno
-        default: "2.9.7"
+        default: "2.9"
       variant:
         description: "Empty for the runtime image, -dev for the build image (shell + apk)"
         type: enum
